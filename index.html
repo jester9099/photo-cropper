@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>800×480 Photo Cropper</title>
+
+<!-- Cropper.js -->
+<link
+  href="https://unpkg.com/cropperjs@1.6.2/dist/cropper.min.css"
+  rel="stylesheet"
+/>
+
+<style>
+  body {
+    font-family: system-ui, sans-serif;
+    background: #1e1e1e;
+    color: #eee;
+    margin: 0;
+    padding: 10px;
+  }
+  h1 {
+    margin-top: 0;
+    font-size: 18px;
+  }
+  #container {
+    display: flex;
+    gap: 10px;
+  }
+  #left {
+    flex: 1;
+    min-width: 0;
+  }
+  #right {
+    width: 220px;
+  }
+  img {
+    max-width: 100%;
+    background: #000;
+  }
+  button, input {
+    width: 100%;
+    margin-bottom: 8px;
+    padding: 8px;
+    font-size: 14px;
+  }
+  button {
+    cursor: pointer;
+  }
+  .note {
+    font-size: 12px;
+    opacity: 0.8;
+  }
+</style>
+</head>
+
+<body>
+
+<h1>Photo Cropper → 800×480 (5:3)</h1>
+
+<div id="container">
+  <div id="left">
+    <input type="file" id="fileInput" accept="image/*" />
+    <img id="image" />
+  </div>
+
+  <div id="right">
+    <button id="zoomIn">Zoom In</button>
+    <button id="zoomOut">Zoom Out</button>
+    <button id="moveLeft">← Pan</button>
+    <button id="moveRight">Pan →</button>
+    <button id="moveUp">↑ Pan</button>
+    <button id="moveDown">Pan ↓</button>
+
+    <button id="export">Export 800×480 JPG</button>
+
+    <div class="note">
+      • Drag crop box to reposition<br>
+      • Drag corners to resize<br>
+      • Aspect ratio is locked<br>
+      • Output is exact 800×480
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/cropperjs@1.6.2/dist/cropper.min.js"></script>
+
+<script>
+  const image = document.getElementById('image');
+  const input = document.getElementById('fileInput');
+  let cropper = null;
+
+  input.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      image.src = reader.result;
+
+      if (cropper) cropper.destroy();
+
+      cropper = new Cropper(image, {
+        aspectRatio: 800 / 480,   // 5:3
+        viewMode: 1,
+        autoCropArea: 0.9,
+        background: false,
+        responsive: true,
+        movable: true,
+        zoomable: true,
+        scalable: false,
+        rotatable: false
+      });
+    };
+    reader.readAsDataURL(file);
+  });
+
+  document.getElementById('zoomIn').onclick = () => cropper?.zoom(0.1);
+  document.getElementById('zoomOut').onclick = () => cropper?.zoom(-0.1);
+
+  document.getElementById('moveLeft').onclick  = () => cropper?.move(-10, 0);
+  document.getElementById('moveRight').onclick = () => cropper?.move(10, 0);
+  document.getElementById('moveUp').onclick    = () => cropper?.move(0, -10);
+  document.getElementById('moveDown').onclick  = () => cropper?.move(0, 10);
+
+  document.getElementById('export').onclick = () => {
+    if (!cropper) return;
+
+    const canvas = cropper.getCroppedCanvas({
+      width: 800,
+      height: 480,
+      imageSmoothingQuality: 'high'
+    });
+
+    canvas.toBlob(blob => {
+      const link = document.createElement('a');
+      link.download = 'photo_800x480.jpg';
+      link.href = URL.createObjectURL(blob);
+      link.click();
+      URL.revokeObjectURL(link.href);
+    }, 'image/jpeg', 0.9);
+  };
+</script>
+
+</body>
+</html>
